@@ -275,6 +275,24 @@ describe('get', () => {
       decodeURIComponent(fake.state.lastQuery ?? ''),
       /\$expand=ORDERITEMS_SUBFORM\(\$orderby=KLINE\)(&|$)/,
     );
+    // Every non-empty field of each line, not the four default columns.
+    assert.match(
+      r.out,
+      /ORDERITEMS\[1\]\{KLINE,PARTNAME,PDES,TQUANT,PRICE,DUEDATE\}:\n {6}1,P-100,Part 100,1,12\.5,2026-10-20\n/,
+    );
+  });
+
+  it('keeps the default columns of sub-screen lines without --full', async () => {
+    const r = await run([
+      'get',
+      'ORDERS',
+      '--with',
+      'ORDERITEMS',
+      '--limit',
+      '1',
+    ]);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /ORDERITEMS\[1\]\{KLINE,PARTNAME,PDES,TQUANT\}:\n/);
   });
 
   it('refuses contains (~) before sending, and maps a raw contains to unsupported_query', async () => {
@@ -467,6 +485,22 @@ describe('show', () => {
     assert.match(r.out, /\nORDERITEMS\[2\]\{KLINE,PARTNAME,PDES,TQUANT\}:\n/);
     assert.match(r.out, /\nSHIPTO2:\n {2}CUSTDES: Warehouse 7\n/);
     assert.doesNotMatch(r.out, /help\[/);
+  });
+
+  it('shows every non-empty field of each line with --full', async () => {
+    const r = await run([
+      'show',
+      'ORDERS',
+      'SO26000102',
+      '--with',
+      'ORDERITEMS',
+      '--full',
+    ]);
+    assert.equal(r.code, 0, r.out);
+    assert.match(
+      r.out,
+      /\nORDERITEMS\[2\]\{KLINE,PARTNAME,PDES,TQUANT,PRICE,DUEDATE\}:\n {2}1,P-100,Part 100,1,12\.5,2026-10-20\n {2}2,P-101,Part 101,2,25,2026-10-21\n/,
+    );
   });
 
   it('shows a remarks sub-screen as plain text, not Priority HTML', async () => {

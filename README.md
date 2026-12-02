@@ -140,6 +140,7 @@ Records that are not in use are left out unless you pass `--all`. When no record
 
 - **Lists** say how many records they show and whether more exist. Priority reports no totals. When the size limit drops records, the summary says `N of M shown`, and the next-page hint continues with `--offset` at the first record not shown.
 - **Size:** long values are cut at 500 characters, and the whole output at about 4,000. `--full` lifts both limits, up to 256 KB.
+- **Sub-screen lines** from `--with` show the key and the first non-empty fields, up to four columns, and five lines per record. `--full` shows every line with every non-empty field.
 - **Text safety:** invisible and bidirectional control characters are shown as `\uXXXX`, and values that look like credentials are withheld. Remarks, which Priority stores as HTML, are shown as plain text.
 - **Errors** print `message`, `code` and `usage` on stdout.
 - **Exit codes:** 0 on success, 1 on an error, 2 on a usage error.
