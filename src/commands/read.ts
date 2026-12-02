@@ -129,7 +129,12 @@ function subView(
   }
   const lines = Array.isArray(value) ? byKey(sub, value as Row[]) : [];
   const shown = full ? lines : lines.slice(0, LINES);
-  const columns = defaultColumns(sub.def, shown);
+  // --full shows every non-empty field of each line, not the default few.
+  const columns = defaultColumns(
+    sub.def,
+    shown,
+    full ? Number.POSITIVE_INFINITY : undefined,
+  );
   return {
     [sub.name]: shown.map((line) =>
       tableRow(sub.def, line, columns, fieldLimit),
