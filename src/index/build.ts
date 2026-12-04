@@ -195,6 +195,21 @@ export function resolveSub(
   return { ...sub, def };
 }
 
+/**
+ * The sub-screen that holds a screen's lines. The metadata does not mark it, so
+ * it is found by Priority's naming: the screen's name without its final S, then
+ * ITEMS (ORDERS has ORDERITEMS). A screen named otherwise has none here.
+ */
+export function linesSub(
+  index: ScreenIndex,
+  screen: Resolved,
+): SubLink | undefined {
+  const name = `${screen.name.replace(/S$/, '')}ITEMS`;
+  return screen.type.subs.find(
+    (s) => s.name === name && s.many && index.types[s.type],
+  );
+}
+
 /** Find a field of a screen type: exact, then case-insensitive. */
 export function resolveField(
   type: ScreenType,

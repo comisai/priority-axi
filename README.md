@@ -141,6 +141,7 @@ Records that are not in use are left out unless you pass `--all`. When no record
 - **Lists** say how many records they show and whether more exist. Priority reports no totals. When the size limit drops records, the summary says `N of M shown`, and the next-page hint continues with `--offset` at the first record not shown.
 - **Size:** long values are cut at 500 characters, and the whole output at about 4,000. `--full` lifts both limits, up to 256 KB.
 - **Sub-screen lines** from `--with` show the key and the first non-empty fields, up to four columns, and five lines per record. `--full` shows every line with every non-empty field.
+- **Order and invoice lines:** when a screen has a lines sub-screen and `--with` does not name it, `get` and `show` end with the command that reads them, such as ``Run `priority-axi show PORDERS <ORDNAME> --with PORDERITEMS` for its lines``. The lines sub-screen is the one named for the screen: its name without a final `S`, then `ITEMS` (`ORDERS` has `ORDERITEMS`, `CINVOICES` has `CINVOICEITEMS`). Other screens get no such hint; `fields <SCREEN>` lists their sub-screens.
 - **Text safety:** invisible and bidirectional control characters are shown as `\uXXXX`, and values that look like credentials are withheld. Remarks, which Priority stores as HTML, are shown as plain text.
 - **Errors** print `message`, `code` and `usage` on stdout.
 - **Exit codes:** 0 on success, 1 on an error, 2 on a usage error.

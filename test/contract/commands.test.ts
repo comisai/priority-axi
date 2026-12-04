@@ -467,7 +467,7 @@ describe('get', () => {
 });
 
 describe('show', () => {
-  it('reads one record with key fields first, no help', async () => {
+  it('reads one record with key fields first, no help once it has the lines', async () => {
     const r = await run([
       'show',
       'ORDERS',
