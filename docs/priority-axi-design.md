@@ -382,6 +382,7 @@ The same command without `--dry-run`:
   - A date field (`DateType: Date`, such as `CURDATE` and `DUEDATE`) is compared by its day alone: live, `CURDATE>=2026-11-08T01:00` matched the orders of the 8th. The fake does the same.
   - `--since` alone is converted to UTC with `Z`, as Priority recommends for `$since`, which honours the offset.
 - **Sub-screens:** `--with ORDERITEMS` expands `ORDERITEMS_SUBFORM` and prints it as a nested TOON table under each record, ordered by the line key (`$orderby` inside `$expand`, and again on the client), since Priority sends lines in its own order.
+- **Lines hint:** the metadata does not mark which sub-screen holds a screen's lines, so it is taken by name: the collection sub-screen named for the screen without its final `S`, then `ITEMS`. When it exists and `--with` does not name it, `get` and `show` add a hint with the `show … --with <SUB>` command.
 
 ### 8.5 Writes
 

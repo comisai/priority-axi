@@ -4,6 +4,7 @@ import type { CommandInput } from '../cli/table.ts';
 import { AxiError, usage } from '../errors.ts';
 import { rowsOf } from '../http.ts';
 import {
+  linesSub,
   type Resolved,
   resolveField,
   resolveScreen,
@@ -145,6 +146,28 @@ function subView(
   };
 }
 
+/** The screen's lines sub-screen, unless --with already reads it. */
+function unreadLines(
+  index: ScreenIndex,
+  screen: Resolved,
+  subs: readonly Sub[],
+): SubLink | undefined {
+  const lines = linesSub(index, screen);
+  return subs.some((s) => s.nav === lines?.nav) ? undefined : lines;
+}
+
+const linesHelp = (command: string) => `Run \`${command}\` for its lines`;
+
+/** The connection flags given, so a hinted command reads the same company as this one. */
+function connectionFlags(v: CommandInput['values']): string {
+  return ['user', 'company', 'ini']
+    .map((flag) => {
+      const value = str(v[flag]);
+      return value === undefined ? '' : ` --${flag} ${shellWord(value)}`;
+    })
+    .join('');
+}
+
 function resolveWith(
   index: ScreenIndex,
   screen: Resolved,
@@ -235,6 +258,11 @@ async function list(
   const summaryOf = (shown: number) =>
     `${rows.length} ${noun} from ${screen.name}${place}${pageNote}${more ? ', more exist' : ''}${shown < rows.length ? `; ${shown} of ${rows.length} shown` : ''}`;
   const summary = summaryOf(rows.length);
+  const lines = mode === 'get' ? unreadLines(index, screen, subs) : undefined;
+  const keyWords =
+    keys.length === 1
+      ? `<${keys[0]}>`
+      : keys.map((k) => `--key ${shellWord(`${k}=<${k}>`)}`).join(' ');
 
   if (!rows.length) {
     const help =
@@ -276,7 +304,14 @@ async function list(
         }
         if (keys.length === 1) {
           help.push(
-            `Run \`priority-axi show ${screen.name} <${keys[0]}>\` for one record`,
+            `Run \`priority-axi show ${screen.name} ${keyWords}\` for one record`,
+          );
+        }
+        if (lines && keys.length) {
+          help.push(
+            linesHelp(
+              `priority-axi show ${screen.name} ${keyWords}${connectionFlags(v)} --with ${lines.name}`,
+            ),
           );
         }
         return render(
@@ -399,6 +434,14 @@ export async function show(input: CommandInput): Promise<string> {
   const row = rows[0] ?? {};
   const keyNames = terms.map(([f]) => f);
   const fullCommand = commandLine('show', input.positionals, v, { full: '' });
+  const unread = unreadLines(index, screen, subs);
+  const help = unread
+    ? [
+        linesHelp(
+          `${commandLine('show', [screen.name, ...input.positionals.slice(1)], v)} --with ${unread.name}`,
+        ),
+      ]
+    : [];
 
   return bounded(
     {
@@ -420,16 +463,19 @@ export async function show(input: CommandInput): Promise<string> {
         // Fields cut at the standard 500 carry their own marker; say more only
         // when fields were dropped or cut shorter to fit.
         const shortened = omitted > 0 || fieldLimit < 500;
-        return render({
-          screen: screen.name,
-          record,
-          ...lines,
-          ...(shortened
-            ? {
-                more: `${omitted ? `${omitted} more fields; ` : ''}run ${fullCommand}`,
-              }
-            : {}),
-        });
+        return render(
+          {
+            screen: screen.name,
+            record,
+            ...lines,
+            ...(shortened
+              ? {
+                  more: `${omitted ? `${omitted} more fields; ` : ''}run ${fullCommand}`,
+                }
+              : {}),
+          },
+          help,
+        );
       },
     },
     full,

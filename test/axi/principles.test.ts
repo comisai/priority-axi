@@ -140,7 +140,7 @@ describe('AXI principles', () => {
     assert.equal(doc.company, 'חברת בדיקות 15/01/25');
   });
 
-  it('9. lists end with one to three runnable next steps; detail views with none', async () => {
+  it('9. lists end with one to three runnable next steps; detail views only point to unread lines', async () => {
     for (const args of [[], ...LISTS]) {
       const lines = helpLines((await run(...args)).stdout);
       assert.ok(
@@ -151,9 +151,14 @@ describe('AXI principles', () => {
         assert.match(line, /^Run `priority-axi [a-z<][^`]*`/, line);
     }
     for (const args of DETAILS) {
+      // ORDERS has a lines sub-screen; CUSTOMERS has none.
       assert.deepEqual(
         helpLines((await run(...args)).stdout),
-        [],
+        args[1] === 'ORDERS'
+          ? [
+              'Run `priority-axi show ORDERS SO26000101 --with ORDERITEMS` for its lines',
+            ]
+          : [],
         args.join(' '),
       );
     }
