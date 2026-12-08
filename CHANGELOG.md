@@ -2,7 +2,7 @@
 
 Changes up to 0.2.4 are described in the pull requests that made each release.
 
-## Unreleased
+## 0.2.6 - 2026-12-08
 
 - `update` checks a status before it sends it. When `--set` names a field whose name ends in `STATUSDES`, such as `ORDSTATUSDES`, the value must be text that a record of the same screen already holds, exactly as written. Otherwise `update` sends nothing and refuses with the new code `unknown_value`, naming up to 10 values in use and the command that lists them. When no record holds any value, it refuses with "No status values on <SCREEN>; ask for the exact text." `--allow-new-value` skips the check, for exact text the owner gave. The check also runs with `--dry-run`.
 - New command `values <SCREEN> <FIELD> [--where F=V]... [--limit n]`: the distinct non-empty values of one field with their counts, most used first. It reads the latest 5,000 records by key and says `partial: true` when the screen has more.
