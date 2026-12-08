@@ -28,13 +28,14 @@ const cases: string[][] = [
   ['show', 'ORDERS', 'SO26000101'],
   ['changes', 'ORDERS', '--since', '30d'],
   ['find', 'CUSTOMERS', 'לקוח'],
+  ['values', 'ORDERS', 'ORDSTATUSDES'],
   ['create', 'CURRENCIES', '--set', 'CODE=XYZ', '--dry-run'],
   [
     'update',
     'ORDERS',
     'SO26000101',
     '--set',
-    'ORDSTATUSDES=מבוטלת',
+    'ORDSTATUSDES=סגורה',
     '--dry-run',
   ],
   [

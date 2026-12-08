@@ -204,6 +204,16 @@ export function shellWord(word: string): string {
   return SAFE_WORD.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
 }
 
+/** The connection flags given, so a hinted command reads the same company as this one. */
+export function connectionFlags(v: Values): string {
+  return ['user', 'company', 'ini']
+    .map((flag) => {
+      const value = str(v[flag]);
+      return value === undefined ? '' : ` --${flag} ${shellWord(value)}`;
+    })
+    .join('');
+}
+
 /** Rebuild a command line for a help hint, with some flags replaced or removed. */
 export function commandLine(
   name: string,

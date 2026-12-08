@@ -9,6 +9,7 @@ import { home } from '../commands/home.ts';
 import { changes, get, show } from '../commands/read.ts';
 import { refresh } from '../commands/refresh.ts';
 import { addLine, update, updateLine } from '../commands/update.ts';
+import { values } from '../commands/values.ts';
 import { AxiError, usage } from '../errors.ts';
 import { errorText, render, withOutputFormat } from '../output/toon.ts';
 import { VERSION } from '../version.ts';
@@ -233,6 +234,30 @@ const COMMAND_SPECS: readonly CommandSpec[] = [
     run: findRecords,
   },
   {
+    name: 'values',
+    args: [
+      { name: '<SCREEN>', required: true },
+      { name: '<FIELD>', required: true },
+    ],
+    flags: {
+      where: {
+        type: 'string',
+        multiple: true,
+        value: '<F=V>',
+        summary: 'Count only the records that match, as for get',
+      },
+      limit: {
+        type: 'string',
+        value: '<n>',
+        summary: 'Values to show, default 50, at most 500',
+      },
+      ...CONNECTION_FLAGS,
+    },
+    summary:
+      "List the values one field holds, with counts, such as a screen's status values",
+    run: values,
+  },
+  {
     name: 'create',
     args: [
       { name: '<SCREEN>', required: true },
@@ -279,6 +304,11 @@ const COMMAND_SPECS: readonly CommandSpec[] = [
         multiple: true,
         value: '<F=V>',
         summary: "A field to change; times are Priority's local (company) time",
+      },
+      'allow-new-value': {
+        type: 'boolean',
+        summary:
+          'Send a *STATUSDES value that no record of the screen holds yet; only exact text the owner gave',
       },
       'dry-run': {
         type: 'boolean',
