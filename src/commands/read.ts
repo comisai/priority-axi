@@ -26,6 +26,7 @@ import { bounded, render } from '../output/toon.ts';
 import {
   builtNote,
   commandLine,
+  connectionFlags,
   intFlag,
   open,
   readScreen,
@@ -157,16 +158,6 @@ function unreadLines(
 }
 
 const linesHelp = (command: string) => `Run \`${command}\` for its lines`;
-
-/** The connection flags given, so a hinted command reads the same company as this one. */
-function connectionFlags(v: CommandInput['values']): string {
-  return ['user', 'company', 'ini']
-    .map((flag) => {
-      const value = str(v[flag]);
-      return value === undefined ? '' : ` --${flag} ${shellWord(value)}`;
-    })
-    .join('');
-}
 
 function resolveWith(
   index: ScreenIndex,

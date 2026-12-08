@@ -14,6 +14,7 @@ export type ErrorCode =
   | 'not_found'
   | 'already_exists'
   | 'priority_rejected'
+  | 'unknown_value'
   | 'partly_saved'
   | 'unsupported_query'
   | 'rate_limited'

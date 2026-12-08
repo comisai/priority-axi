@@ -141,7 +141,7 @@ describe('main', () => {
     assert.equal(v.output(), `${VERSION}\n`);
     const h = makeIo();
     assert.equal(await main(['--help'], h.io), 0);
-    assert.match(h.output(), /commands\[13\]\{command,summary\}:/);
+    assert.match(h.output(), /commands\[14\]\{command,summary\}:/);
     assert.deepEqual((decode(h.output()) as Record<string, unknown>).help, [
       'Run `priority-axi help <command>` for its flags',
     ]);
@@ -166,7 +166,7 @@ describe('main', () => {
     assert.equal(await main(['bogus'], r.io), 2);
     assert.match(
       r.output(),
-      /^message: "Unknown command `bogus`\. Commands: screens, fields, get, show, changes, find, create, update, add-line, update-line, refresh, help\."\ncode: usage\nusage: /,
+      /^message: "Unknown command `bogus`\. Commands: screens, fields, get, show, changes, find, values, create, update, add-line, update-line, refresh, help\."\ncode: usage\nusage: /,
     );
   });
 

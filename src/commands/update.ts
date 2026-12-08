@@ -18,6 +18,7 @@ import { defaultColumns, tableRow } from '../output/shape.ts';
 import { render } from '../output/toon.ts';
 import { open, screenIndex, shellWord, strings, tokenLine } from './common.ts';
 import { assign } from './create.ts';
+import { checkStatuses } from './values.ts';
 
 type Body = Record<string, unknown>;
 
@@ -110,6 +111,7 @@ export async function update(input: CommandInput): Promise<string> {
     `the key of the ${screen.name} record after the screen`,
   );
   const body = fields(screen.type, screen.name, strings(input.values.set));
+  await checkStatuses(s, screen, body);
   return write(
     input,
     s,

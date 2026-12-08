@@ -61,8 +61,9 @@ priority-axi get <SCREEN> [--where F=V]... [--fields A,B] [--with <SUB>]... [--s
 priority-axi show <SCREEN> <key> [--with <SUB>]...
 priority-axi changes <SCREEN> --since 7d     recent changes, on screens with a BPM status workflow
 priority-axi find <SCREEN> <words>...        records by words in their name or description
+priority-axi values <SCREEN> <FIELD> [--where F=V]... [--limit N]    the values a field holds, with counts
 priority-axi create <SCREEN> --set F=V... [--line <SUB> F=V...]... [--dry-run]
-priority-axi update <SCREEN> <key> --set F=V... [--dry-run]          change a record
+priority-axi update <SCREEN> <key> --set F=V... [--allow-new-value] [--dry-run]    change a record
 priority-axi add-line <SCREEN> <key> <SUB> F=V... [--dry-run]        add a line to it
 priority-axi update-line <SCREEN> <key> <SUB> <line-key> --set F=V... [--dry-run]
 priority-axi refresh                         rebuild the screen index
@@ -72,7 +73,7 @@ priority-axi help [<command>]                every flag of a command
 Every command takes `--json` to print only one JSON document on stdout. This includes the home view, help, version and errors; exit codes stay the same. Put it before the command or among its flags. Without it, stdout is one TOON document. Next-step hints are a `help` array inside either document, so the official TOON decoder can read the whole stdout without stripping a footer. The usual size limits and `--full` apply in both formats.
 
 ```sh
-priority-axi update ORDERS SO26000101 --set ORDSTATUSDES=cancelled --dry-run --json
+priority-axi update ORDERS SO26000101 --set ORDSTATUSDES=Closed --dry-run --json
 priority-axi get ORDERS --json
 priority-axi --json help update
 priority-axi --version --json
@@ -109,6 +110,7 @@ priority-axi fields CUSTOMERS
 priority-axi show ORDERS SO26000102 --with ORDERITEMS --with ORDERSTEXT
 priority-axi changes CUSTOMERS --since 7d
 priority-axi find LOGPART צינור ביוב 110
+priority-axi values ORDERS ORDSTATUSDES
 priority-axi create ORDERS --set CUSTNAME=C1001 --line ORDERITEMS PARTNAME=P1 TQUANT=2 --dry-run
 priority-axi add-line ORDERS SO26000102 ORDERITEMS PARTNAME=P1 TQUANT=2 --dry-run
 priority-axi update-line ORDERS SO26000102 ORDERITEMS KLINE=1 --set TQUANT=3 --dry-run
@@ -123,6 +125,10 @@ priority-axi update-line ORDERS SO26000102 ORDERITEMS KLINE=1 --set TQUANT=3 --d
 Priority answers 501 to `contains` and `startswith`. For text that starts with `ABC`, use a range: `--where 'F>=ABC' --where 'F<ABD'`.
 
 Always filter large document screens such as orders and invoices. Without a filter, Priority goes through every record before it answers, even when you ask for one.
+
+### Listing a field's values
+
+`values <SCREEN> <FIELD>` lists the distinct non-empty values of one field with how many records hold each, most used first, such as the status values a screen uses. It reads the latest 5,000 records, by key; on a larger screen it says `partial: true`, and `--where` narrows it to older records. `--limit` sets how many values it shows, 50 by default.
 
 ### Finding records by words
 
@@ -156,6 +162,7 @@ Records that are not in use are left out unless you pass `--all`. When no record
 | `not_found`                                        | No record has that key                                                                                    |
 | `already_exists`                                   | A create clashed with an existing key                                                                     |
 | `priority_rejected`                                | Priority refused the request; its own message is shown                                                    |
+| `unknown_value`                                    | No record of the screen holds that status value; `known_values` names those in use                        |
 | `partly_saved`                                     | Priority saved a new record but refused one of its lines; do not create it again                          |
 | `unsupported_query`                                | Priority cannot run that query                                                                            |
 | `rate_limited`                                     | Too many requests; wait and try again                                                                     |
@@ -174,6 +181,7 @@ Records that are not in use are left out unless you pass `--all`. When no record
 - **Partly saved creates:** Priority saves a new record and its lines one by one, with no rollback. When it refuses a line, the record is already saved without it. priority-axi reports `partly_saved`, names the saved record (or the `get` that finds it), and points to `add-line`. Never create it again.
 - **Time limits:** inside Comis, `COMIS_DEADLINE` bounds every command. Reads stop one second before it and say to run the command from a worker. A write is refused without sending when fewer than 50 s remain, since the owner's approval can take 45 s. The first index build and a cold `find` catalog each take about 30 s.
 - **Updates name the record in the path:** `PATCH ORDERS('SO26000102')`, `POST ORDERS('SO26000102')/ORDERITEMS_SUBFORM` and `PATCH ORDERS('SO26000102')/ORDERITEMS_SUBFORM(KLINE=1)`. A key value is a typed literal; it may not hold a slash, a percent sign, a backslash, a control character or two dots in a row, and the record's key fields cannot be changed. Deleting is not supported.
+- **Status values come from the company's data:** a status is the company's own text, in its own language, such as `Closed` or `סגורה`. When `update` sets a field whose name ends in `STATUSDES`, such as `ORDSTATUSDES`, it first checks that a record of the same screen already holds that exact text. If none does, it refuses with `unknown_value`, names up to 10 values in use and the `values` command that lists them all, and sends nothing. If no record holds any value, it says so and asks for the exact text. `--allow-new-value` skips the check, for exact text the owner gave.
 - **Fields the metadata does not mark:** Priority may require them, and then refuses with `priority_rejected` and its own message.
 
 ## Comis

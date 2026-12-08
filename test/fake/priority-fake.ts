@@ -34,6 +34,17 @@ export interface FakeOptions {
    * 'stall-reads' never answers a read of a screen's records.
    */
   lose?: 'drop' | 'stall-writes' | 'stall-reads';
+  /**
+   * Invented screens added to this server's metadata and records, enabled for
+   * the API: each has a one-field key and text fields.
+   */
+  screens?: Record<string, InventedScreen>;
+}
+
+export interface InventedScreen {
+  /** The key field first, then the other fields. */
+  fields: string[];
+  rows: Row[];
 }
 
 export interface FakeState {
@@ -60,15 +71,51 @@ const metadata = JSON.parse(
     'utf8',
   ),
 ) as Json;
-const ns = metadata['Priority.OData'] as Record<string, Json>;
-const container = ns.DefaultContainer as Record<string, Json>;
-const SETS = Object.keys(container).filter((k) => !k.startsWith('$'));
 
-function typeOf(name: string): Json {
-  return ns[name] ?? {};
+/** The schema one fake serves: the fixture, plus any invented screens. */
+function schemaOf(screens: Record<string, InventedScreen> = {}) {
+  const md = structuredClone(metadata);
+  const ns = md['Priority.OData'] as Record<string, Json>;
+  const container = ns.DefaultContainer as Record<string, Json>;
+  for (const [name, screen] of Object.entries(screens)) {
+    container[name] = { $Collection: true, $Type: `Priority.OData.${name}` };
+    ns[name] = {
+      $Kind: 'EntityType',
+      $Key: screen.fields.slice(0, 1),
+      ...Object.fromEntries(
+        screen.fields.map((f) => [f, { $Nullable: true, $MaxLength: 40 }]),
+      ),
+    };
+  }
+  const SETS = Object.keys(container).filter((k) => !k.startsWith('$'));
+  const typeOf = (name: string): Json => ns[name] ?? {};
+  const fieldsOf = (type: string) => fieldsIn(typeOf(type));
+  const navsOf = (type: string) => navsIn(typeOf(type));
+  const full = (type: string, row: Row): Row => {
+    const out: Row = {};
+    for (const [name] of fieldsOf(type)) out[name] = row[name] ?? null;
+    return out;
+  };
+  const shape = (
+    type: string,
+    row: Row,
+    select: string[] | undefined,
+    expand: ReturnType<typeof parseExpand>,
+  ): Row => shapeIn(typeOf, type, row, select, expand);
+  return {
+    metadata: md,
+    container,
+    SETS,
+    typeOf,
+    fieldsOf,
+    navsOf,
+    full,
+    shape,
+  };
 }
-function fieldsOf(type: string): Array<[string, Json]> {
-  return Object.entries(typeOf(type)).filter(
+
+function fieldsIn(def: Json): Array<[string, Json]> {
+  return Object.entries(def).filter(
     ([k, v]) =>
       !k.startsWith('$') &&
       typeof v === 'object' &&
@@ -76,8 +123,8 @@ function fieldsOf(type: string): Array<[string, Json]> {
       (v as Json).$Kind !== 'NavigationProperty',
   ) as Array<[string, Json]>;
 }
-function navsOf(type: string): Array<[string, Json]> {
-  return Object.entries(typeOf(type)).filter(
+function navsIn(def: Json): Array<[string, Json]> {
+  return Object.entries(def).filter(
     ([k, v]) =>
       !k.startsWith('$') &&
       typeof v === 'object' &&
@@ -403,12 +450,6 @@ function matches(
 
 // ---------- shaping answers ----------
 
-function full(type: string, row: Row): Row {
-  const out: Row = {};
-  for (const [name] of fieldsOf(type)) out[name] = row[name] ?? null;
-  return out;
-}
-
 function parseExpand(
   text: string,
 ): Array<{ nav: string; select?: string[]; top?: number; orderby?: string }> {
@@ -442,18 +483,20 @@ function parseExpand(
   });
 }
 
-function shape(
+function shapeIn(
+  typeOf: (name: string) => Json,
   type: string,
   row: Row,
   select: string[] | undefined,
   expand: ReturnType<typeof parseExpand>,
 ): Row {
-  const base = full(type, row);
+  const base: Row = {};
+  for (const [name] of fieldsIn(typeOf(type))) base[name] = row[name] ?? null;
   const out: Row = select
     ? Object.fromEntries(select.map((f) => [f, base[f] ?? null]))
     : base;
   for (const ex of expand) {
-    const nav = navsOf(type).find(([n]) => n === ex.nav);
+    const nav = navsIn(typeOf(type)).find(([n]) => n === ex.nav);
     if (!nav)
       throw new FilterError(
         400,
@@ -464,7 +507,7 @@ function shape(
     if (nav[1].$Collection !== true) {
       out[ex.nav] =
         value && typeof value === 'object'
-          ? shape(subType, value as Row, ex.select, [])
+          ? shapeIn(typeOf, subType, value as Row, ex.select, [])
           : null;
       continue;
     }
@@ -481,7 +524,7 @@ function shape(
       });
     out[ex.nav] = lines
       .slice(0, ex.top ?? lines.length)
-      .map((l) => shape(subType, l, ex.select, []));
+      .map((l) => shapeIn(typeOf, subType, l, ex.select, []));
   }
   return out;
 }
@@ -492,15 +535,26 @@ export async function startFake(options: FakeOptions = {}) {
   const user = options.user ?? 'API';
   const password = options.password ?? 'secret-pass';
   const company = options.company ?? 'a150125';
-  const enabled = new Set(
-    options.enabled ?? ['CUSTOMERS', 'ORDERS', 'CURRENCIES'],
-  );
+  const { metadata, container, SETS, typeOf, fieldsOf, navsOf, full, shape } =
+    schemaOf(options.screens);
+  const enabled = new Set([
+    ...(options.enabled ?? ['CUSTOMERS', 'ORDERS', 'CURRENCIES']),
+    ...Object.keys(options.screens ?? {}),
+  ]);
   const good = `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`;
   const state: FakeState = {
     requests: [],
     posts: 0,
     gets: 0,
-    rows: seed(options.parts),
+    rows: {
+      ...seed(options.parts),
+      ...Object.fromEntries(
+        Object.entries(options.screens ?? {}).map(([name, screen]) => [
+          name,
+          structuredClone(screen.rows),
+        ]),
+      ),
+    },
   };
   let throttled = !options.throttleOnce;
 
